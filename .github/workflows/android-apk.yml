@@ -1,6 +1,6 @@
 name: Build Android APK
 
-"on":
+on:
   workflow_dispatch:
   push:
     branches: [ main ]
@@ -26,7 +26,8 @@ jobs:
           set +o pipefail
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
       - name: Install Android platform and build tools
-        run: "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0"
+        run: >-
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0"
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
       - name: Build debug APK
