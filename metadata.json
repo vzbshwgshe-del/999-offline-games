@@ -1,0 +1,8 @@
+{
+  "name": "999+ Offline Games",
+  "description": "50 offline single-player games across Arcade, Puzzle, Word & Quiz, and Board & Card categories. Brand tagline: No internet required. Android app today; iOS migration planned.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
