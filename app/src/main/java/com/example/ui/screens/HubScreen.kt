@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,6 +73,8 @@ import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.TextOnNeon
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.LocalGraphicsQuality
+import com.example.data.GraphicsQuality
 
 @Composable
 fun HubScreen(
@@ -99,18 +102,18 @@ fun HubScreen(
             ) {
                 Column {
                     Text(
-                        text = "999+ Offline Games",
+                        text = stringResource(R.string.hub_title),
                         style = MaterialTheme.typography.headlineMedium,
                         color = TextPrimary
                     )
                     Text(
-                        text = "50 games available • No internet required",
+                        text = stringResource(R.string.hub_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
                 }
                 NeonPill(
-                    text = "OFFLINE READY",
+                    text = stringResource(R.string.offline_ready),
                     accent = AcidMint,
                     icon = Icons.Default.AirplanemodeActive
                 )
@@ -154,26 +157,28 @@ fun HubScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = if (state.recentGames.isNotEmpty()) "CONTINUE PLAYING" else "POCKET ARCADE",
+                            text = stringResource(
+                                if (state.recentGames.isNotEmpty()) R.string.continue_playing else R.string.pocket_arcade
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = NeonCyan
                         )
                         Text(
-                            text = featured?.item?.title ?: "50 Classics",
+                            text = featured?.item?.title ?: stringResource(R.string.classics_50),
                             style = MaterialTheme.typography.headlineSmall,
                             color = TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "No Wi-Fi needed • Under 100 MB",
+                            text = stringResource(R.string.no_wifi_needed),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         NeonActionButton(
-                            text = "Play Now",
+                            text = stringResource(R.string.play_now),
                             icon = Icons.Default.PlayArrow,
                             accent = NeonCyan,
                             onClick = { featured?.let { onLaunchGame(it.item.id) } },
@@ -194,7 +199,7 @@ fun HubScreen(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Icon(Icons.Default.Casino, contentDescription = "Random game", tint = CyberGold, modifier = Modifier.size(18.dp))
-                                Text("Surprise", style = MaterialTheme.typography.titleSmall, color = CyberGold)
+                                Text(stringResource(R.string.surprise), style = MaterialTheme.typography.titleSmall, color = CyberGold)
                             }
                         }
                     }
@@ -208,12 +213,12 @@ fun HubScreen(
                 value = state.searchQuery,
                 onValueChange = onSearchChange,
                 singleLine = true,
-                placeholder = { Text("Search games…", color = TextSecondary) },
+                placeholder = { Text(stringResource(R.string.search_games), color = TextSecondary) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = NeonCyan) },
                 trailingIcon = {
                     if (state.searchQuery.isNotEmpty()) {
                         IconButton(onClick = { onSearchChange("") }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear search", tint = TextSecondary)
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear_search), tint = TextSecondary)
                         }
                     }
                 },
@@ -241,7 +246,7 @@ fun HubScreen(
             ) {
                 item {
                     CategoryChip(
-                        label = "All (${GameCatalog.allGames.size})",
+                        label = stringResource(R.string.filter_all, GameCatalog.allGames.size),
                         selected = state.selectedCategory == null,
                         accent = NeonCyan,
                         tag = "filter_all",
@@ -250,7 +255,14 @@ fun HubScreen(
                 }
                 items(GameCategory.entries) { cat ->
                     CategoryChip(
-                        label = "${cat.shortName} (${GameCatalog.countByCategory(cat)})",
+                        label = stringResource(
+                            when (cat) {
+                                GameCategory.ARCADE -> R.string.category_arcade
+                                GameCategory.PUZZLE -> R.string.category_puzzle
+                                GameCategory.WORD_QUIZ -> R.string.category_word
+                                GameCategory.BOARD_CARD -> R.string.category_board
+                            }
+                        ) + " (${GameCatalog.countByCategory(cat)})",
                         selected = state.selectedCategory == cat,
                         accent = cat.accent,
                         tag = "filter_${cat.name.lowercase()}",
@@ -271,9 +283,13 @@ fun HubScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Icon(Icons.Default.SearchOff, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(48.dp))
-                    Text("No games match \"${state.searchQuery}\"", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                    Text(
+                        stringResource(R.string.no_games_match, state.searchQuery),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary
+                    )
                     NeonActionButton(
-                        text = "Reset Filters",
+                        text = stringResource(R.string.reset_filters),
                         onClick = {
                             onSearchChange("")
                             onSelectCategory(null)
@@ -336,6 +352,7 @@ fun NeonGameCard(
     onToggleFavorite: () -> Unit
 ) {
     val accent = game.item.category.accent
+    val graphicsQuality = LocalGraphicsQuality.current
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = NightIndigo,
@@ -348,10 +365,19 @@ fun NeonGameCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(accent.copy(alpha = 0.09f), Color.Transparent)
-                    )
+                .then(
+                    if (graphicsQuality == GraphicsQuality.LOW) {
+                        Modifier
+                    } else {
+                        Modifier.background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    accent.copy(alpha = if (graphicsQuality == GraphicsQuality.HIGH) 0.16f else 0.09f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                    }
                 )
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)

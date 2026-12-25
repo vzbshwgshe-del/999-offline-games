@@ -34,7 +34,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import com.example.ArcadeUiState
+import com.example.R
 import com.example.data.GameWithProgress
 import com.example.ui.components.NeonPanel
 import com.example.ui.components.gameIconFor
@@ -59,24 +61,24 @@ fun FavoritesScreen(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Your Library", style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
-                Text("Favorites, recent sessions & local high scores", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text(stringResource(R.string.your_library), style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
+                Text(stringResource(R.string.library_subtitle), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
         }
 
         // Local Stats Banner
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard("${state.playedCount}/50", "TRIED", NeonCyan, Modifier.weight(1f))
-                StatCard("${state.favoriteGames.size}", "SAVED", NeonMagenta, Modifier.weight(1f))
-                StatCard("${state.totalPlays}", "PLAYS", CyberGold, Modifier.weight(1f))
+                StatCard("${state.playedCount}/50", stringResource(R.string.tried), NeonCyan, Modifier.weight(1f))
+                StatCard("${state.favoriteGames.size}", stringResource(R.string.saved), NeonMagenta, Modifier.weight(1f))
+                StatCard("${state.totalPlays}", stringResource(R.string.plays), CyberGold, Modifier.weight(1f))
             }
         }
 
         // Recently Played
         if (state.recentGames.isNotEmpty()) {
             item {
-                SectionHeader("Recently Played", Icons.Default.History, NeonCyan)
+                SectionHeader(stringResource(R.string.recently_played), Icons.Default.History, NeonCyan)
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -92,7 +94,8 @@ fun FavoritesScreen(
                                 Icon(gameIconFor(game.item.id), contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
                                 Text(game.item.title, style = MaterialTheme.typography.titleSmall, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
-                                    if (game.bestScore > 0) "Best: ${game.bestScore}" else "Played",
+                                    if (game.bestScore > 0) stringResource(R.string.best_score, game.bestScore)
+                                    else stringResource(R.string.played),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (game.bestScore > 0) CyberGold else TextSecondary
                                 )
@@ -105,7 +108,7 @@ fun FavoritesScreen(
 
         // Favorites List
         item {
-            SectionHeader("Favorites", Icons.Default.FavoriteBorder, NeonMagenta)
+            SectionHeader(stringResource(R.string.favorites), Icons.Default.FavoriteBorder, NeonMagenta)
         }
         if (state.favoriteGames.isEmpty()) {
             item {
@@ -116,13 +119,16 @@ fun FavoritesScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(Icons.Default.FavoriteBorder, contentDescription = null, tint = NeonMagenta, modifier = Modifier.size(34.dp))
-                        Text("No favorites yet", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                        Text("Tap the heart icon on any game card to pin it here.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        Text(stringResource(R.string.no_favorites), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                        Text(stringResource(R.string.favorite_instructions), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     }
                 }
             }
         } else {
-            items(state.favoriteGames.chunked(2)) { pair ->
+            items(
+                items = state.favoriteGames.chunked(2),
+                key = { pair -> pair.joinToString(separator = "_") { it.item.id } }
+            ) { pair ->
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     pair.forEach { game ->
                         Box(modifier = Modifier.weight(1f)) {
@@ -140,13 +146,13 @@ fun FavoritesScreen(
 
         // Local Personal Best Leaderboard
         item {
-            SectionHeader("Top High Scores", Icons.Default.EmojiEvents, CyberGold)
+            SectionHeader(stringResource(R.string.top_high_scores), Icons.Default.EmojiEvents, CyberGold)
         }
         if (state.topScoreGames.isEmpty()) {
             item {
                 NeonPanel(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        "Finish any game to record your personal best scores locally on this device.",
+                        stringResource(R.string.score_instructions),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary,
                         modifier = Modifier.padding(18.dp)
@@ -207,7 +213,11 @@ private fun ScoreRow(game: GameWithProgress, onClick: () -> Unit) {
                 }
                 Column {
                     Text(game.item.title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                    Text("${game.playCount} plays • ${game.winCount} wins", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Text(
+                        stringResource(R.string.play_stats, game.playCount, game.winCount),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
                 }
             }
             Text(

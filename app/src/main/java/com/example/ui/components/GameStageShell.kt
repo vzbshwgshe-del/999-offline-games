@@ -2,6 +2,8 @@ package com.example.ui.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -69,6 +71,8 @@ import com.example.ui.theme.NightIndigo
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.LocalGraphicsQuality
+import com.example.data.GraphicsQuality
 
 private data class GameEndResult(
     val score: Int,
@@ -90,6 +94,7 @@ fun GameStageShell(
     BackHandler { onBack() }
 
     val accent = game.item.category.accent
+    val graphicsQuality = LocalGraphicsQuality.current
     var sessionSeed by remember(game.item.id) { mutableIntStateOf(0) }
     var currentScore by remember(game.item.id, sessionSeed) { mutableIntStateOf(0) }
     var statusText by remember(game.item.id, sessionSeed) { mutableStateOf("") }
@@ -116,10 +121,16 @@ fun GameStageShell(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(ObsidianBg, NightIndigo.copy(alpha = 0.72f), ObsidianBg)
-                )
+            .then(
+                if (graphicsQuality == GraphicsQuality.LOW) {
+                    Modifier.background(ObsidianBg)
+                } else {
+                    Modifier.background(
+                        Brush.verticalGradient(
+                            colors = listOf(ObsidianBg, NightIndigo.copy(alpha = 0.72f), ObsidianBg)
+                        )
+                    )
+                }
             )
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
@@ -274,8 +285,8 @@ fun GameStageShell(
         // Sleek Game Over / Victory Overlay
         AnimatedVisibility(
             visible = endResult != null,
-            enter = fadeIn() + scaleIn(initialScale = 0.9f),
-            exit = fadeOut(),
+            enter = if (graphicsQuality == GraphicsQuality.LOW) EnterTransition.None else fadeIn() + scaleIn(initialScale = 0.9f),
+            exit = if (graphicsQuality == GraphicsQuality.LOW) ExitTransition.None else fadeOut(),
             modifier = Modifier.align(Alignment.Center)
         ) {
             val result = endResult

@@ -5,7 +5,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
+import com.example.data.GraphicsQuality
 
 private val ColorAlphaBorder = GlassBorder.copy(alpha = 0.5f)
 
@@ -41,11 +44,18 @@ private val ArcadeShapes = Shapes(
 )
 
 @Composable
-fun ArcadeTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = NeonArcadeColorScheme,
-        typography = ArcadeTypography,
-        shapes = ArcadeShapes,
-        content = content
-    )
+fun ArcadeTheme(
+    graphicsQuality: GraphicsQuality = GraphicsQuality.BALANCED,
+    content: @Composable () -> Unit
+) {
+    CompositionLocalProvider(LocalGraphicsQuality provides graphicsQuality) {
+        MaterialTheme(
+            colorScheme = NeonArcadeColorScheme,
+            typography = ArcadeTypography,
+            shapes = ArcadeShapes,
+            content = content
+        )
+    }
 }
+
+val LocalGraphicsQuality = staticCompositionLocalOf { GraphicsQuality.BALANCED }

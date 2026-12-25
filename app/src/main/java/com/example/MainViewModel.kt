@@ -3,9 +3,13 @@ package com.example
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.runtime.Immutable
 import com.example.audio.ArcadeFeedback
 import com.example.data.AppDatabase
+import com.example.data.AppLanguage
 import com.example.data.AppPreferences
+import com.example.data.FrameRateOption
+import com.example.data.GraphicsQuality
 import com.example.data.GameCategory
 import com.example.data.GameRepository
 import com.example.data.GameWithProgress
@@ -23,6 +27,7 @@ enum class AppTab(val label: String) {
     SETTINGS("Settings")
 }
 
+@Immutable
 data class ArcadeUiState(
     val allGames: List<GameWithProgress> = emptyList(),
     val filteredGames: List<GameWithProgress> = emptyList(),
@@ -165,6 +170,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         prefs.setHapticsEnabled(next)
         feedback.hapticsEnabled = next
         if (next) feedback.vibrate(com.example.audio.HapticType.MEDIUM)
+    }
+
+    fun setFrameRate(option: FrameRateOption) {
+        prefs.setFrameRate(option)
+    }
+
+    fun setGraphicsQuality(quality: GraphicsQuality) {
+        prefs.setGraphicsQuality(quality)
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        prefs.setLanguage(language)
     }
 
     fun resetAllProgress() {

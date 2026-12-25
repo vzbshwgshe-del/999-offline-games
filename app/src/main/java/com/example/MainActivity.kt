@@ -1,11 +1,13 @@
 package com.example
 
+import android.content.Context
+import android.content.res.Configuration
 import android.os.Bundle
+import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,11 +35,17 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.AppLanguage
+import com.example.data.AppPreferences
+import com.example.data.FrameRatePolicy
 import com.example.ui.components.GameStageShell
 import com.example.ui.screens.FavoritesScreen
 import com.example.ui.screens.HubScreen
@@ -49,24 +57,62 @@ import com.example.ui.theme.NightIndigo
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
 
+    override fun attachBaseContext(newBase: Context) {
+        val languageTag = AppPreferences.languageFrom(newBase).languageTag
+        if (languageTag == null) {
+            super.attachBaseContext(newBase)
+        } else {
+            val configuration = Configuration(newBase.resources.configuration)
+            configuration.setLocale(Locale.forLanguageTag(languageTag))
+            super.attachBaseContext(newBase.createConfigurationContext(configuration))
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        @Suppress("DEPRECATION")
+        val displayRefreshRate = windowManager.defaultDisplay.supportedModes
+            .maxOfOrNull { it.refreshRate }
+            ?: windowManager.defaultDisplay.refreshRate
         setContent {
-            ArcadeTheme {
-                val state by viewModel.uiState.collectAsStateWithLifecycle()
-                ArcadeApp(state = state, viewModel = viewModel)
+            val state by viewModel.uiState.collectAsStateWithLifecycle()
+            ArcadeTheme(graphicsQuality = state.settings.graphicsQuality) {
+                ArcadeApp(
+                    state = state,
+                    viewModel = viewModel,
+                    window = window,
+                    displayRefreshRate = displayRefreshRate,
+                    onLanguageChanged = { language ->
+                        viewModel.setLanguage(language)
+                        recreate()
+                    }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ArcadeApp(state: ArcadeUiState, viewModel: MainViewModel) {
+private fun ArcadeApp(
+    state: ArcadeUiState,
+    viewModel: MainViewModel,
+    window: Window,
+    displayRefreshRate: Float,
+    onLanguageChanged: (AppLanguage) -> Unit
+) {
+    LaunchedEffect(state.settings.frameRate, displayRefreshRate) {
+        val attributes = window.attributes
+        attributes.preferredRefreshRate =
+            FrameRatePolicy.preferredRefreshRate(state.settings.frameRate, displayRefreshRate)
+        window.attributes = attributes
+    }
+    val saveableStateHolder = rememberSaveableStateHolder()
     val activeGame = state.activeGame
     if (activeGame != null) {
         GameStageShell(
@@ -107,8 +153,8 @@ private fun ArcadeApp(state: ArcadeUiState, viewModel: MainViewModel) {
                         NavigationRailItem(
                             selected = selected,
                             onClick = { viewModel.selectTab(tab) },
-                            icon = { Icon(tabIcon(tab, selected), contentDescription = tab.label) },
-                            label = { Text(tab.label) },
+                            icon = { Icon(tabIcon(tab, selected), contentDescription = stringResource(tabLabelResource(tab))) },
+                            label = { Text(stringResource(tabLabelResource(tab))) },
                             colors = NavigationRailItemDefaults.colors(
                                 selectedIconColor = NeonCyan,
                                 selectedTextColor = NeonCyan,
@@ -121,7 +167,9 @@ private fun ArcadeApp(state: ArcadeUiState, viewModel: MainViewModel) {
                     }
                 }
                 Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                    TabContent(state, gridColumns, viewModel)
+                    saveableStateHolder.SaveableStateProvider(state.activeTab.name) {
+                        TabContent(state, gridColumns, viewModel, onLanguageChanged, displayRefreshRate)
+                    }
                 }
             }
         } else {
@@ -138,8 +186,8 @@ private fun ArcadeApp(state: ArcadeUiState, viewModel: MainViewModel) {
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = { viewModel.selectTab(tab) },
-                                icon = { Icon(tabIcon(tab, selected), contentDescription = tab.label) },
-                                label = { Text(tab.label) },
+                                icon = { Icon(tabIcon(tab, selected), contentDescription = stringResource(tabLabelResource(tab))) },
+                                label = { Text(stringResource(tabLabelResource(tab))) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = NeonCyan,
                                     selectedTextColor = NeonCyan,
@@ -158,7 +206,9 @@ private fun ArcadeApp(state: ArcadeUiState, viewModel: MainViewModel) {
                         .fillMaxSize()
                         .padding(innerPadding)
                 ) {
-                    TabContent(state, gridColumns, viewModel)
+                    saveableStateHolder.SaveableStateProvider(state.activeTab.name) {
+                        TabContent(state, gridColumns, viewModel, onLanguageChanged, displayRefreshRate)
+                    }
                 }
             }
         }
@@ -169,31 +219,35 @@ private fun ArcadeApp(state: ArcadeUiState, viewModel: MainViewModel) {
 private fun TabContent(
     state: ArcadeUiState,
     gridColumns: Int,
-    viewModel: MainViewModel
+    viewModel: MainViewModel,
+    onLanguageChanged: (AppLanguage) -> Unit,
+    displayRefreshRate: Float
 ) {
-    Crossfade(targetState = state.activeTab, label = "tab_crossfade") { tab ->
-        when (tab) {
-            AppTab.HUB -> HubScreen(
-                state = state,
-                columns = gridColumns,
-                onSelectCategory = viewModel::selectCategory,
-                onSearchChange = viewModel::updateSearch,
-                onLaunchGame = viewModel::launchGame,
-                onLaunchRandom = viewModel::launchRandomGame,
-                onToggleFavorite = viewModel::toggleFavorite
-            )
-            AppTab.FAVORITES -> FavoritesScreen(
-                state = state,
-                onLaunchGame = viewModel::launchGame,
-                onToggleFavorite = viewModel::toggleFavorite
-            )
-            AppTab.SETTINGS -> SettingsScreen(
-                state = state,
-                onToggleSound = viewModel::toggleSound,
-                onToggleHaptics = viewModel::toggleHaptics,
-                onResetProgress = viewModel::resetAllProgress
-            )
-        }
+    when (state.activeTab) {
+        AppTab.HUB -> HubScreen(
+            state = state,
+            columns = gridColumns,
+            onSelectCategory = viewModel::selectCategory,
+            onSearchChange = viewModel::updateSearch,
+            onLaunchGame = viewModel::launchGame,
+            onLaunchRandom = viewModel::launchRandomGame,
+            onToggleFavorite = viewModel::toggleFavorite
+        )
+        AppTab.FAVORITES -> FavoritesScreen(
+            state = state,
+            onLaunchGame = viewModel::launchGame,
+            onToggleFavorite = viewModel::toggleFavorite
+        )
+        AppTab.SETTINGS -> SettingsScreen(
+            state = state,
+            availableFrameRates = FrameRatePolicy.supportedOptions(displayRefreshRate),
+            onToggleSound = viewModel::toggleSound,
+            onToggleHaptics = viewModel::toggleHaptics,
+            onFrameRateChange = viewModel::setFrameRate,
+            onGraphicsQualityChange = viewModel::setGraphicsQuality,
+            onLanguageChange = onLanguageChanged,
+            onResetProgress = viewModel::resetAllProgress
+        )
     }
 }
 
@@ -201,4 +255,10 @@ private fun tabIcon(tab: AppTab, selected: Boolean) = when (tab) {
     AppTab.HUB -> if (selected) Icons.Filled.SportsEsports else Icons.Outlined.SportsEsports
     AppTab.FAVORITES -> if (selected) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder
     AppTab.SETTINGS -> if (selected) Icons.Filled.Settings else Icons.Outlined.Settings
+}
+
+private fun tabLabelResource(tab: AppTab) = when (tab) {
+    AppTab.HUB -> R.string.tab_arcade
+    AppTab.FAVORITES -> R.string.tab_library
+    AppTab.SETTINGS -> R.string.tab_settings
 }

@@ -1,11 +1,13 @@
 package com.example.data
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.Immutable
 import com.example.ui.theme.AcidMint
 import com.example.ui.theme.CyberGold
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.PlasmaViolet
 
+@Immutable
 enum class GameCategory(val displayName: String, val shortName: String, val accent: Color) {
     ARCADE("Arcade", "Arcade", NeonCyan),
     PUZZLE("Puzzle", "Puzzle", PlasmaViolet),
@@ -13,6 +15,7 @@ enum class GameCategory(val displayName: String, val shortName: String, val acce
     BOARD_CARD("Board & Card", "Board", CyberGold)
 }
 
+@Immutable
 data class GameCatalogItem(
     val id: String,
     val title: String,
@@ -22,6 +25,7 @@ data class GameCatalogItem(
     val lowerIsBetter: Boolean = false
 )
 
+@Immutable
 data class GameWithProgress(
     val item: GameCatalogItem,
     val bestScore: Int = 0,

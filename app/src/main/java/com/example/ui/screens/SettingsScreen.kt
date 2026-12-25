@@ -1,7 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +26,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -35,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +47,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ArcadeUiState
+import com.example.R
+import com.example.data.AppLanguage
+import com.example.data.FrameRateOption
+import com.example.data.GraphicsQuality
 import com.example.ui.components.NeonPanel
 import com.example.ui.theme.AcidMint
 import com.example.ui.theme.CoralAlert
@@ -58,8 +65,12 @@ import com.example.ui.theme.TextSecondary
 @Composable
 fun SettingsScreen(
     state: ArcadeUiState,
+    availableFrameRates: List<FrameRateOption>,
     onToggleSound: () -> Unit,
     onToggleHaptics: () -> Unit,
+    onFrameRateChange: (FrameRateOption) -> Unit,
+    onGraphicsQualityChange: (GraphicsQuality) -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
     onResetProgress: () -> Unit
 ) {
     var confirmReset by remember { mutableStateOf(false) }
@@ -71,16 +82,15 @@ fun SettingsScreen(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Settings", style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
-                Text("Audio, haptics & offline storage overview", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
+                Text(stringResource(R.string.settings_subtitle), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
         }
 
-        // Sound Effects Toggle
         item {
             ToggleCard(
-                title = "Sound Effects",
-                subtitle = "Synthesized retro-neon tones (0 KB audio files)",
+                title = stringResource(R.string.sound_effects),
+                subtitle = stringResource(R.string.sound_effects_description),
                 icon = Icons.AutoMirrored.Filled.VolumeUp,
                 accent = NeonCyan,
                 checked = state.settings.soundEnabled,
@@ -89,11 +99,10 @@ fun SettingsScreen(
             )
         }
 
-        // Haptics Toggle
         item {
             ToggleCard(
-                title = "Haptic Feedback",
-                subtitle = "Crisp tactile pulses on taps, matches & scores",
+                title = stringResource(R.string.haptic_feedback),
+                subtitle = stringResource(R.string.haptic_feedback_description),
                 icon = Icons.Default.Vibration,
                 accent = AcidMint,
                 checked = state.settings.hapticsEnabled,
@@ -102,7 +111,54 @@ fun SettingsScreen(
             )
         }
 
-        // Offline & Compact Storage Info Card
+        item {
+            ChoiceCard(
+                title = stringResource(R.string.frame_rate_title),
+                subtitle = stringResource(R.string.frame_rate_description),
+                selected = state.settings.frameRate,
+                choices = availableFrameRates.map { option ->
+                    option to when (option) {
+                        FrameRateOption.AUTO -> R.string.frame_rate_auto
+                        FrameRateOption.FPS_30 -> R.string.frame_rate_30
+                        FrameRateOption.FPS_60 -> R.string.frame_rate_60
+                        FrameRateOption.FPS_90 -> R.string.frame_rate_90
+                    }
+                },
+                tagPrefix = "settings_fps",
+                onSelected = onFrameRateChange
+            )
+        }
+
+        item {
+            ChoiceCard(
+                title = stringResource(R.string.graphics_quality_title),
+                subtitle = stringResource(R.string.graphics_quality_description),
+                selected = state.settings.graphicsQuality,
+                choices = listOf(
+                    GraphicsQuality.LOW to R.string.quality_low,
+                    GraphicsQuality.BALANCED to R.string.quality_balanced,
+                    GraphicsQuality.HIGH to R.string.quality_high
+                ),
+                tagPrefix = "settings_quality",
+                onSelected = onGraphicsQualityChange
+            )
+        }
+
+        item {
+            ChoiceCard(
+                title = stringResource(R.string.language_title),
+                subtitle = stringResource(R.string.language_description),
+                selected = state.settings.language,
+                choices = listOf(
+                    AppLanguage.SYSTEM to R.string.language_system,
+                    AppLanguage.ENGLISH to R.string.language_english,
+                    AppLanguage.HINDI to R.string.language_hindi
+                ),
+                tagPrefix = "settings_language",
+                onSelected = onLanguageChange
+            )
+        }
+
         item {
             NeonPanel(accent = AcidMint, borderAlpha = 0.45f, modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -114,8 +170,8 @@ fun SettingsScreen(
                             Icon(Icons.Default.AirplanemodeActive, contentDescription = null, tint = AcidMint)
                         }
                         Column {
-                            Text("100% Offline Guarantee", style = MaterialTheme.typography.titleMedium, color = AcidMint)
-                            Text("Zero internet permission declared", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                            Text(stringResource(R.string.offline_guarantee), style = MaterialTheme.typography.titleMedium, color = AcidMint)
+                            Text(stringResource(R.string.no_internet_permission), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                         }
                     }
                     Row(
@@ -125,12 +181,12 @@ fun SettingsScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Default.Storage, contentDescription = null, tint = CyberGold, modifier = Modifier.size(18.dp))
-                            Text("50 Games Footprint", style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
+                            Text(stringResource(R.string.games_footprint), style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
                         }
-                        Text("< 100 MB", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = CyberGold)
+                        Text(stringResource(R.string.storage_size), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = CyberGold)
                     }
                     Text(
-                        "All 50 games use vector Canvas rendering and procedural audio synthesis, keeping your download fast and Airplane-Mode ready.",
+                        stringResource(R.string.offline_details),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -138,7 +194,6 @@ fun SettingsScreen(
             }
         }
 
-        // Reset High Scores & Favorites
         item {
             NeonPanel(accent = CoralAlert, borderAlpha = 0.35f, modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -147,8 +202,8 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text("Reset Progress", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                        Text("Clears local high scores, play counts & favorites", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                        Text(stringResource(R.string.reset_progress), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                        Text(stringResource(R.string.reset_progress_description), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     }
                     Button(
                         onClick = { confirmReset = true },
@@ -158,7 +213,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(4.dp))
-                        Text("Reset")
+                        Text(stringResource(R.string.reset))
                     }
                 }
             }
@@ -169,8 +224,8 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirmReset = false },
             containerColor = NightIndigo,
-            title = { Text("Reset all local data?", color = TextPrimary) },
-            text = { Text("This clears all saved high scores, play counts, and favorite pins. All 50 games remain playable.", color = TextSecondary) },
+            title = { Text(stringResource(R.string.reset_confirmation_title), color = TextPrimary) },
+            text = { Text(stringResource(R.string.reset_confirmation_body), color = TextSecondary) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -179,15 +234,61 @@ fun SettingsScreen(
                     },
                     modifier = Modifier.testTag("confirm_reset_button")
                 ) {
-                    Text("Reset", color = CoralAlert)
+                    Text(stringResource(R.string.reset), color = CoralAlert)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmReset = false }) {
-                    Text("Cancel", color = NeonCyan)
+                    Text(stringResource(R.string.cancel), color = NeonCyan)
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun <T> ChoiceCard(
+    title: String,
+    subtitle: String,
+    selected: T,
+    choices: List<Pair<T, Int>>,
+    tagPrefix: String,
+    onSelected: (T) -> Unit
+) {
+    NeonPanel(accent = NeonCyan, borderAlpha = 0.35f, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            Spacer(Modifier.height(4.dp))
+            choices.forEach { (choice, labelResource) ->
+                val checked = choice == selected
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { onSelected(choice) }
+                        .testTag("${tagPrefix}_${choice.toString().lowercase()}"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = checked,
+                        onClick = { onSelected(choice) },
+                        colors = RadioButtonDefaults.colors(
+                            selectedColor = NeonCyan,
+                            unselectedColor = TextSecondary
+                        )
+                    )
+                    Text(
+                        text = stringResource(labelResource),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (checked) NeonCyan else TextPrimary
+                    )
+                }
+            }
+        }
     }
 }
 
