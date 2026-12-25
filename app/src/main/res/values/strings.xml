@@ -70,5 +70,5 @@
     <string name="reset_confirmation_title">Reset all local data?</string>
     <string name="reset_confirmation_body">This clears all saved high scores, play counts, and favorite pins. All 50 games remain playable.</string>
     <string name="more_games_coming_soon">More Games Coming Soon</string>
-    <string name="more_games_coming_soon_subtitle">We're working on new games. Stay tuned!</string>
+    <string name="more_games_coming_soon_subtitle">We\u0027re working on new games. Stay tuned!</string>
 </resources>
