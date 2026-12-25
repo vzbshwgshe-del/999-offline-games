@@ -21,22 +21,27 @@ import androidx.compose.material.icons.filled.AirplanemodeActive
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -112,10 +117,11 @@ fun SettingsScreen(
         }
 
         item {
-            ChoiceCard(
+            SliderChoiceCard(
                 title = stringResource(R.string.frame_rate_title),
                 subtitle = stringResource(R.string.frame_rate_description),
-                selected = state.settings.frameRate,
+                selected = state.settings.frameRate.takeIf { it in availableFrameRates }
+                    ?: availableFrameRates.last(),
                 choices = availableFrameRates.map { option ->
                     option to when (option) {
                         FrameRateOption.AUTO -> R.string.frame_rate_auto
@@ -124,13 +130,13 @@ fun SettingsScreen(
                         FrameRateOption.FPS_90 -> R.string.frame_rate_90
                     }
                 },
-                tagPrefix = "settings_fps",
+                tag = "settings_fps_slider",
                 onSelected = onFrameRateChange
             )
         }
 
         item {
-            ChoiceCard(
+            SliderChoiceCard(
                 title = stringResource(R.string.graphics_quality_title),
                 subtitle = stringResource(R.string.graphics_quality_description),
                 selected = state.settings.graphicsQuality,
@@ -139,22 +145,16 @@ fun SettingsScreen(
                     GraphicsQuality.BALANCED to R.string.quality_balanced,
                     GraphicsQuality.HIGH to R.string.quality_high
                 ),
-                tagPrefix = "settings_quality",
+                tag = "settings_quality_slider",
                 onSelected = onGraphicsQualityChange
             )
         }
 
         item {
-            ChoiceCard(
+            LanguageDropdownCard(
                 title = stringResource(R.string.language_title),
                 subtitle = stringResource(R.string.language_description),
                 selected = state.settings.language,
-                choices = listOf(
-                    AppLanguage.SYSTEM to R.string.language_system,
-                    AppLanguage.ENGLISH to R.string.language_english,
-                    AppLanguage.HINDI to R.string.language_hindi
-                ),
-                tagPrefix = "settings_language",
                 onSelected = onLanguageChange
             )
         }
@@ -247,45 +247,124 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun <T> ChoiceCard(
+private fun <T> SliderChoiceCard(
     title: String,
     subtitle: String,
     selected: T,
     choices: List<Pair<T, Int>>,
-    tagPrefix: String,
+    tag: String,
     onSelected: (T) -> Unit
 ) {
+    val selectedIndex = choices.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    var sliderValue by remember(choices, selected) { mutableFloatStateOf(selectedIndex.toFloat()) }
+
     NeonPanel(accent = NeonCyan, borderAlpha = 0.35f, modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                Text(
+                    stringResource(choices[selectedIndex].second),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = NeonCyan,
+                    modifier = Modifier.testTag("${tag}_value")
+                )
+            }
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            Slider(
+                value = sliderValue,
+                onValueChange = { value ->
+                    sliderValue = value
+                    val choice = choices[value.toInt().coerceIn(choices.indices)].first
+                    if (choice != selected) onSelected(choice)
+                },
+                valueRange = 0f..(choices.lastIndex).toFloat(),
+                steps = (choices.size - 2).coerceAtLeast(0),
+                colors = SliderDefaults.colors(
+                    thumbColor = NeonCyan,
+                    activeTrackColor = NeonCyan,
+                    inactiveTrackColor = ElevatedSlate,
+                    activeTickColor = TextOnNeon,
+                    inactiveTickColor = TextSecondary
+                ),
+                modifier = Modifier.fillMaxWidth().testTag(tag)
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                choices.forEachIndexed { index, (_, labelResource) ->
+                    Text(
+                        text = stringResource(labelResource),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (index == selectedIndex) NeonCyan else TextSecondary,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageDropdownCard(
+    title: String,
+    subtitle: String,
+    selected: AppLanguage,
+    onSelected: (AppLanguage) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val choices = listOf(
+        AppLanguage.SYSTEM to R.string.language_system,
+        AppLanguage.ENGLISH to R.string.language_english,
+        AppLanguage.HINDI to R.string.language_hindi
+    )
+    val selectedLabel = choices.first { it.first == selected }.second
+
+    NeonPanel(accent = NeonCyan, borderAlpha = 0.35f, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-            Spacer(Modifier.height(4.dp))
-            choices.forEach { (choice, labelResource) ->
-                val checked = choice == selected
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable { onSelected(choice) }
-                        .testTag("${tagPrefix}_${choice.toString().lowercase()}"),
-                    verticalAlignment = Alignment.CenterVertically
+            Box {
+                OutlinedButton(
+                    onClick = { expanded = true },
+                    modifier = Modifier.fillMaxWidth().height(52.dp).testTag("settings_language_dropdown")
                 ) {
-                    RadioButton(
-                        selected = checked,
-                        onClick = { onSelected(choice) },
-                        colors = RadioButtonDefaults.colors(
-                            selectedColor = NeonCyan,
-                            unselectedColor = TextSecondary
-                        )
-                    )
                     Text(
-                        text = stringResource(labelResource),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (checked) NeonCyan else TextPrimary
+                        text = stringResource(selectedLabel),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = NeonCyan
                     )
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = null,
+                        tint = NeonCyan
+                    )
+                }
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                    modifier = Modifier.background(NightIndigo)
+                ) {
+                    choices.forEach { (language, labelResource) ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(labelResource), color = TextPrimary) },
+                            onClick = {
+                                expanded = false
+                                onSelected(language)
+                            },
+                            modifier = Modifier.testTag("settings_language_${language.name.lowercase()}")
+                        )
+                    }
                 }
             }
         }

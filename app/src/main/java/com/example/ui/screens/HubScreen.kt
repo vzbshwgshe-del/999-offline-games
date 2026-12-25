@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.Icon
@@ -110,6 +111,11 @@ fun HubScreen(
                         text = stringResource(R.string.hub_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
+                    )
+                    Text(
+                        text = stringResource(R.string.no_internet_required),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AcidMint
                     )
                 }
                 NeonPill(
@@ -255,14 +261,7 @@ fun HubScreen(
                 }
                 items(GameCategory.entries) { cat ->
                     CategoryChip(
-                        label = stringResource(
-                            when (cat) {
-                                GameCategory.ARCADE -> R.string.category_arcade
-                                GameCategory.PUZZLE -> R.string.category_puzzle
-                                GameCategory.WORD_QUIZ -> R.string.category_word
-                                GameCategory.BOARD_CARD -> R.string.category_board
-                            }
-                        ) + " (${GameCatalog.countByCategory(cat)})",
+                        label = "${stringResource(categoryLabelResource(cat))} (${GameCatalog.countByCategory(cat)})",
                         selected = state.selectedCategory == cat,
                         accent = cat.accent,
                         tag = "filter_${cat.name.lowercase()}",
@@ -308,8 +307,57 @@ fun HubScreen(
             }
         }
 
+        if (state.searchQuery.isBlank() && state.selectedCategory == null) {
+            item(span = { GridItemSpan(maxLineSpan) }, key = "more_games_coming_soon") {
+                MoreGamesComingSoonCard()
+            }
+        }
+
         item(span = { GridItemSpan(maxLineSpan) }) {
             Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun MoreGamesComingSoonCard() {
+    androidx.compose.material3.Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = NightIndigo,
+        border = androidx.compose.foundation.BorderStroke(1.dp, NeonMagenta.copy(alpha = 0.55f)),
+        modifier = Modifier.fillMaxWidth().testTag("more_games_coming_soon")
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(NeonMagenta.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.RocketLaunch,
+                    contentDescription = null,
+                    tint = NeonMagenta,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(R.string.more_games_coming_soon),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary
+                )
+                Text(
+                    stringResource(R.string.more_games_coming_soon_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            }
         }
     }
 }
@@ -436,7 +484,7 @@ fun NeonGameCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = game.item.category.shortName.uppercase(),
+                    text = stringResource(categoryLabelResource(game.item.category)).uppercase(),
                     style = MaterialTheme.typography.labelSmall,
                     color = accent
                 )
@@ -450,8 +498,16 @@ fun NeonGameCard(
                             color = CyberGold
                         )
                     }
+
                 }
             }
         }
     }
+}
+
+private fun categoryLabelResource(category: GameCategory): Int = when (category) {
+    GameCategory.ARCADE -> R.string.category_arcade
+    GameCategory.PUZZLE -> R.string.category_puzzle
+    GameCategory.WORD_QUIZ -> R.string.category_word
+    GameCategory.BOARD_CARD -> R.string.category_board
 }
